@@ -17,6 +17,8 @@ NEBULA = "#9D4EDD"
 GLOW = "#C084FC"
 STAR = "#E2E8F0"
 SLATE = "#64748B"
+TURQ = "#2DE2E6"       # neon text accent
+TURQ_DEEP = "#0E7C86"  # same accent, readable on white
 
 W = 840  # GitHub's README column
 SANS = "'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif"
@@ -47,6 +49,7 @@ def write(name, content):
 
 GLOW_FILTERS = (
     '<filter id="soft" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>'
+    '<filter id="neon" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>'
     '<filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>'
 )
 
@@ -161,16 +164,19 @@ def divider_end():
 
 
 # --- selected work: one quiet line ---------------------------------------
-def work(name, text_color):
-    w, h = 420, 44
-    body = (
-        sparkle(18, 22, 5, GLOW)
-        + f'<text x="36" y="28" class="s" font-size="19" font-weight="300" letter-spacing="3" '
-          f'fill="{text_color}">alloy</text>'
-        + f'<text x="106" y="27" class="m" font-size="12" letter-spacing="1.5" fill="{SLATE}">'
-          "local-first organizer · java</text>"
-    )
-    body = f'<g transform="translate(28 0)">{body}</g>'  # optically centre the line
+def neon(text, glow=True):
+    """Text with a soft blurred copy behind it, so it reads like a neon tube."""
+    return (f'<g filter="url(#neon)" opacity=".7">{text}</g>' if glow else "") + text
+
+
+def work(name, color, glow):
+    w, h = 460, 48
+    title = (f'<text x="36" y="30" class="s" font-size="21" font-weight="400" letter-spacing="3" '
+             f'fill="{color}">alloy</text>')
+    desc = (f'<text x="112" y="29" class="m" font-size="14" letter-spacing="1" fill="{color}" opacity=".8">'
+            "local-first organizer · java</text>")
+    body = sparkle(18, 24, 5, GLOW) + neon(title, glow) + neon(desc, glow)
+    body = f'<g transform="translate(22 0)">{body}</g>'  # optically centre the line
     write(name, doc(w, h, body, "Alloy, a local-first organizer written in Java", GLOW_FILTERS))
 
 
@@ -194,7 +200,7 @@ def contact(name, icon):
 if __name__ == "__main__":
     hero()
     divider_end()
-    work("work.svg", STAR)
-    work("work-light.svg", SURFACE)
+    work("work.svg", TURQ, True)
+    work("work-light.svg", TURQ_DEEP, False)
     contact("link-mail.svg", "mail")
     contact("link-linkedin.svg", "linkedin")

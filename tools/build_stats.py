@@ -11,8 +11,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_assets import (GLOW, GLOW_FILTERS, NEBULA, SLATE, STAR, SURFACE, VIOLET,  # noqa: E402
-                          VOID, VOID2, W, doc, write)
+from build_assets import (GLOW, GLOW_FILTERS, NEBULA, SURFACE, TURQ, VIOLET, VOID,  # noqa: E402
+                          VOID2, W, doc, neon, write)
 
 USER = os.environ.get("STATS_USER", "DenizYag")
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
@@ -81,9 +81,9 @@ def render(cal):
     figures = [(cal["totalContributions"], "contributions, last year"),
                (current, "day streak"), (longest, "longest streak")]
     stats = "".join(
-        f'<text x="{W * (2 * i + 1) / 6:.0f}" y="{H - 30}" text-anchor="middle" fill="{STAR}">'
-        f'<tspan class="s" font-size="22" font-weight="300">{n}</tspan>'
-        f'<tspan class="m" dx="10" font-size="11" letter-spacing="1.5" fill="{SLATE}">{label}</tspan></text>'
+        neon(f'<text x="{W * (2 * i + 1) / 6:.0f}" y="{H - 28}" text-anchor="middle" fill="{TURQ}">'
+             f'<tspan class="s" font-size="27" font-weight="400">{n}</tspan>'
+             f'<tspan class="m" dx="10" font-size="13" letter-spacing=".5" opacity=".8">{label}</tspan></text>')
         for i, (n, label) in enumerate(figures)
     )
     defs = GLOW_FILTERS + (

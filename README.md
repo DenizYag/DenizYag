@@ -4,7 +4,7 @@
 
 <br><br>
 
-<a href="https://github.com/DenizYag/Alloy"><picture><source media="(prefers-color-scheme: light)" srcset="assets/work-light.svg"><img src="assets/work.svg" width="420" alt="Alloy, a local-first organizer written in Java"></picture></a>
+<a href="https://github.com/DenizYag/Alloy"><picture><source media="(prefers-color-scheme: light)" srcset="assets/work-light.svg"><img src="assets/work.svg" width="460" alt="Alloy, a local-first organizer written in Java"></picture></a>
 
 <br><br>
 
