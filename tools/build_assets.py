@@ -72,6 +72,9 @@ NEBULA_LAYERS = [  # base frequency, seed, alpha gain, alpha offset, colour
 ]
 
 
+CROP_Y, CROP_H = 30, 200  # the scene is drawn 300 tall; this band of it is shown
+
+
 def hero():
     H = 300
     rng = random.Random(11)
@@ -102,7 +105,7 @@ def hero():
         '<circle cx="635" cy="99" r="30" fill="#000"/></mask>'
         f'<linearGradient id="rule" x1="0" x2="1"><stop offset="0" stop-color="{GLOW}"/>'
         f'<stop offset="1" stop-color="{VIOLET}" stop-opacity="0"/></linearGradient>'
-        f'<clipPath id="frame"><rect width="{W}" height="{H}" rx="14"/></clipPath>'
+        f'<clipPath id="frame"><rect y="{CROP_Y}" width="{W}" height="{CROP_H}" rx="14"/></clipPath>'
     )
 
     band = '<ellipse cx="0" cy="0" rx="330" ry="95" fill="url(#band)"/>'
@@ -135,72 +138,57 @@ def hero():
         f'<circle cx="637" cy="101" r="29.4" fill="{VOID}"/>'
     )
 
-    body = (f'<g clip-path="url(#frame)"><rect width="{W}" height="{H}" fill="url(#sky)"/>'
-            f'{nebula}{"".join(stars)}{sparkles}{planet}</g>')
-    write("hero.svg", doc(W, H, body, "Dark violet nebula with an eclipsed planet", defs))
+    body = (f'<g transform="translate(0 -{CROP_Y})"><g clip-path="url(#frame)">'
+            f'<rect width="{W}" height="{H}" fill="url(#sky)"/>'
+            f'{nebula}{"".join(stars)}{sparkles}{planet}</g></g>')
+    write("banner.svg", doc(W, CROP_H, body, "Dark violet nebula with an eclipsed planet", defs))
 
 
-# --- dividers --------------------------------------------------------------
-def line_defs():
-    return GLOW_FILTERS + (
-        f'<linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="{VIOLET}" stop-opacity="0"/>'
-        f'<stop offset=".5" stop-color="{NEBULA}"/><stop offset="1" stop-color="{VIOLET}" stop-opacity="0"/>'
-        "</linearGradient>"
-    )
-
-
-def divider_end():
-    h, c, y = 36, W / 2, 18
-    ring = f'transform="rotate(-14 {c} {y})" fill="none" stroke="{SLATE}" stroke-width="1"'
-    body = (
-        f'<rect x="80" y="{y - .5}" width="{W - 160}" height="1" fill="url(#fade)" opacity=".6"/>'
-        f'<circle cx="{c}" cy="{y}" r="10" fill="{VIOLET}" opacity=".45" filter="url(#soft)"/>'
-        f'<path d="M{c - 16} {y} A16 4 0 0 1 {c + 16} {y}" {ring}/>'      # back half of the ring
-        f'<circle cx="{c}" cy="{y}" r="6" fill="{NEBULA}"/>'
-        f'<circle cx="{c + 1.6}" cy="{y + 1.6}" r="4" fill="{GLOW}" opacity=".7"/>'
-        f'<path d="M{c - 16} {y} A16 4 0 0 0 {c + 16} {y}" {ring}/>'      # front half
-    )
-    write("divider-end.svg", doc(W, h, body, "divider", line_defs()))
-
-
-# --- selected work: one quiet line ---------------------------------------
+# --- shared pieces ---------------------------------------------------------
 def neon(text, glow=True):
     """Text with a soft blurred copy behind it, so it reads like a neon tube."""
     return (f'<g filter="url(#neon)" opacity=".7">{text}</g>' if glow else "") + text
 
 
-def work(name, color, glow):
-    w, h = 460, 48
-    title = (f'<text x="36" y="30" class="s" font-size="21" font-weight="400" letter-spacing="3" '
-             f'fill="{color}">alloy</text>')
-    desc = (f'<text x="112" y="29" class="m" font-size="14" letter-spacing="1" fill="{color}" opacity=".8">'
-            "local-first organizer · java</text>")
-    body = sparkle(18, 24, 5, GLOW) + neon(title, glow) + neon(desc, glow)
-    body = f'<g transform="translate(22 0)">{body}</g>'  # optically centre the line
-    write(name, doc(w, h, body, "Alloy, a local-first organizer written in Java", GLOW_FILTERS))
+ROW_H = 120  # links and languages share this height so they line up in one row
 
 
-# --- contact: icon only ----------------------------------------------------
+def panel(w, h=ROW_H):
+    return (f'<rect x=".75" y=".75" width="{w - 1.5}" height="{h - 1.5}" rx="14" fill="{VOID2}" '
+            f'stroke="{SURFACE}" stroke-width="1.5"/>'
+            f'<rect x=".75" y=".75" width="{w - 1.5}" height="{h - 1.5}" rx="14" fill="url(#wash)"/>')
+
+
+def panel_defs():
+    return GLOW_FILTERS + (
+        f'<radialGradient id="wash" cx="0" cy="0" r="1"><stop offset="0" stop-color="{VIOLET}" stop-opacity=".25"/>'
+        f'<stop offset="1" stop-color="{VIOLET}" stop-opacity="0"/></radialGradient>'
+    )
+
+
+# --- links -----------------------------------------------------------------
 ICONS = {
-    "mail": '<rect x="-9" y="-6.5" width="18" height="13" rx="2.5"/><path d="M-8 -5l8 6 8-6"/>',
-    "linkedin": '<path d="M-6 -1v8M-6 -6v.01M-1 7v-8M-1 3c0-3 2-4.5 4-4.5s3.5 1.3 3.5 4V7"/>',
+    "mail": '<rect x="-15" y="-11" width="30" height="22" rx="4"/><path d="M-13 -8l13 10 13-10"/>',
+    "linkedin": '<rect x="-14" y="-14" width="28" height="28" rx="6"/>'
+                '<path d="M-7 -1v9M-7 -6.5v.01M-1.5 8v-9M-1.5 3c0-3 2.2-4.5 4.4-4.5s3.6 1.4 3.6 4.2V8"/>',
 }
 
 
-def contact(name, icon):
-    s = 44
+def link_card(name, icon, label, detail):
+    w = 200
     body = (
-        f'<circle cx="22" cy="22" r="21.25" fill="{VOID2}" stroke="{SURFACE}" stroke-width="1.5"/>'
-        f'<g transform="translate(22 22)" fill="none" stroke="{GLOW}" stroke-width="1.6" '
-        f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>'
+        panel(w)
+        + f'<g transform="translate({w / 2} 44)" fill="none" stroke="{GLOW}" stroke-width="1.8" '
+          f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>'
+        + neon(f'<text x="{w / 2}" y="86" class="s" font-size="17" letter-spacing="2" text-anchor="middle" '
+               f'fill="{TURQ}">{label}</text>')
+        + f'<text x="{w / 2}" y="104" class="m" font-size="10.5" text-anchor="middle" fill="{TURQ}" '
+          f'opacity=".65">{detail}</text>'
     )
-    write(name, doc(s, s, body, icon))
+    write(name, doc(w, ROW_H, body, f"{label}: {detail}", panel_defs()))
 
 
 if __name__ == "__main__":
     hero()
-    divider_end()
-    work("work.svg", TURQ, True)
-    work("work-light.svg", TURQ_DEEP, False)
-    contact("link-mail.svg", "mail")
-    contact("link-linkedin.svg", "linkedin")
+    link_card("link-mail-card.svg", "mail", "mail", "Deniz-Github@riseup.net")
+    link_card("link-linkedin-card.svg", "linkedin", "linkedin", "in/yagbasan-deniz")

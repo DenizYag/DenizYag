@@ -11,28 +11,29 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_assets import (GLOW, GLOW_FILTERS, NEBULA, SURFACE, TURQ, VIOLET, VOID,  # noqa: E402
-                          VOID2, W, doc, neon, write)
+from build_assets import (GLOW, GLOW_FILTERS, NEBULA, ROW_H, SURFACE, TURQ, VIOLET,  # noqa: E402
+                          VOID, VOID2, W, doc, neon, panel, panel_defs, write)
+import math  # noqa: E402
 
 USER = os.environ.get("STATS_USER", "DenizYag")
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
   totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}"""
 
 
-def fetch():
+def fetch(query=QUERY):
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         sys.exit("GITHUB_TOKEN is not set")
     req = urllib.request.Request(
         "https://api.github.com/graphql",
-        data=json.dumps({"query": QUERY, "variables": {"login": USER}}).encode(),
+        data=json.dumps({"query": query, "variables": {"login": USER}}).encode(),
         headers={"Authorization": f"bearer {token}", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         data = json.load(r)
     if "errors" in data:
         sys.exit(f"GraphQL error: {data['errors'][0].get('message')}")
-    return data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    return data["data"]["user"]
 
 
 def streaks(days):
@@ -93,9 +94,46 @@ def render(cal):
     body = (f'<rect width="{W}" height="{H}" rx="14" fill="url(#sky)"/>'
             f'<rect x="{pad_x}" y="{H - 62}" width="{W - 2 * pad_x}" height="1" fill="{SURFACE}"/>'
             + "".join(dots) + stats)
-    write("stats.svg", doc(W, H, body, f"{cal['totalContributions']} contributions in the last year, "
+    write("activity.svg", doc(W, H, body, f"{cal['totalContributions']} contributions in the last year, "
                                        f"current streak {current} days, longest streak {longest} days", defs))
 
 
+LANG_QUERY = """query($login:String!){user(login:$login){repositories(first:100,ownerAffiliations:OWNER,isFork:false){
+  nodes{languages(first:20){edges{size node{name}}}}}}}"""
+NOT_LANGUAGES = {"HTML", "CSS", "SCSS", "Batchfile", "Shell", "PowerShell", "Dockerfile", "Makefile", "Hack"}
+
+
+def languages(user, top=4):
+    """Top languages by code volume across own repositories. Bars are log-scaled, so one huge
+    repository does not flatten everything else to nothing."""
+    total = {}
+    for repo in user["repositories"]["nodes"]:
+        for e in repo["languages"]["edges"]:
+            name = e["node"]["name"]
+            if name not in NOT_LANGUAGES:
+                total[name] = total.get(name, 0) + e["size"]
+    ranked = sorted(total.items(), key=lambda kv: -kv[1])[:top]
+    w = 420
+    peak = math.log10(ranked[0][1])
+    rows = []
+    for i, (name, size) in enumerate(ranked):
+        y = 50 + i * 19
+        frac = max(.08, (math.log10(size) - 2) / (peak - 2))
+        bar_w = (w - 150 - 26) * frac
+        rows.append(
+            neon(f'<text x="26" y="{y}" class="m" font-size="13" fill="{TURQ}">{name.lower()}</text>')
+            + f'<rect x="150" y="{y - 6}" width="{w - 176}" height="4" rx="2" fill="{SURFACE}"/>'
+            + f'<rect x="150" y="{y - 6}" width="{bar_w:.1f}" height="4" rx="2" fill="url(#bar)"/>'
+        )
+    defs = panel_defs() + (f'<linearGradient id="bar" x1="0" x2="1"><stop offset="0" stop-color="{VIOLET}"/>'
+                           f'<stop offset="1" stop-color="{GLOW}"/></linearGradient>')
+    head = (f'<text x="26" y="26" class="m" font-size="10.5" letter-spacing="2" fill="{TURQ}" opacity=".65">'
+            "languages</text>")
+    write("languages.svg", doc(w, ROW_H, panel(w) + head + "".join(rows),
+                               "Most used languages: " + ", ".join(n for n, _ in ranked), defs))
+
+
 if __name__ == "__main__":
-    render(fetch())
+    render(fetch()["contributionsCollection"]["contributionCalendar"])
+    if os.environ.get("STATS_LANGS", "1") == "1":   # CI without a personal token cannot see private repos
+        languages(fetch(LANG_QUERY))
