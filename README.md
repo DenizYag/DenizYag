@@ -8,6 +8,10 @@
 
 <br><br>
 
+<img src="assets/stats.svg" width="100%" alt="Contribution activity over the last year">
+
+<br><br>
+
 <img src="assets/divider-end.svg" width="100%" alt="">
 
 <br>
