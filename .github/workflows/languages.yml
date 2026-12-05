@@ -1,0 +1,39 @@
+name: languages
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+    steps:
+      - name: Skip without a personal token
+        if: env.STATS_TOKEN == ''
+        run: echo "STATS_TOKEN is not set; languages-row.svg stays as committed."
+      - uses: actions/checkout@v4
+        if: env.STATS_TOKEN != ''
+      - uses: actions/setup-python@v5
+        if: env.STATS_TOKEN != ''
+        with:
+          python-version: "3.12"
+      - name: Build languages-row.svg
+        if: env.STATS_TOKEN != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.STATS_TOKEN }}
+        run: python tools/build_languages.py
+      - name: Commit if changed
+        if: env.STATS_TOKEN != ''
+        run: |
+          git diff --quiet -- assets/languages-row.svg && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/languages-row.svg
+          git commit -m "Update languages"
+          git push

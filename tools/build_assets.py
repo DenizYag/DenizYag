@@ -72,7 +72,7 @@ NEBULA_LAYERS = [  # base frequency, seed, alpha gain, alpha offset, colour
 ]
 
 
-CROP_Y, CROP_H = 30, 200  # the scene is drawn 300 tall; this band of it is shown
+CROP_Y, CROP_H = 0, 300  # the scene is drawn 300 tall; this band of it is shown
 
 
 def hero():
@@ -141,7 +141,7 @@ def hero():
     body = (f'<g transform="translate(0 -{CROP_Y})"><g clip-path="url(#frame)">'
             f'<rect width="{W}" height="{H}" fill="url(#sky)"/>'
             f'{nebula}{"".join(stars)}{sparkles}{planet}</g></g>')
-    write("banner.svg", doc(W, CROP_H, body, "Dark violet nebula with an eclipsed planet", defs))
+    write("nebula.svg", doc(W, CROP_H, body, "Dark violet nebula with an eclipsed planet", defs))
 
 
 # --- shared pieces ---------------------------------------------------------
@@ -166,29 +166,5 @@ def panel_defs():
     )
 
 
-# --- links -----------------------------------------------------------------
-ICONS = {
-    "mail": '<rect x="-15" y="-11" width="30" height="22" rx="4"/><path d="M-13 -8l13 10 13-10"/>',
-    "linkedin": '<rect x="-14" y="-14" width="28" height="28" rx="6"/>'
-                '<path d="M-7 -1v9M-7 -6.5v.01M-1.5 8v-9M-1.5 3c0-3 2.2-4.5 4.4-4.5s3.6 1.4 3.6 4.2V8"/>',
-}
-
-
-def link_card(name, icon, label, detail):
-    w = 200
-    body = (
-        panel(w)
-        + f'<g transform="translate({w / 2} 44)" fill="none" stroke="{GLOW}" stroke-width="1.8" '
-          f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>'
-        + neon(f'<text x="{w / 2}" y="86" class="s" font-size="17" letter-spacing="2" text-anchor="middle" '
-               f'fill="{TURQ}">{label}</text>')
-        + f'<text x="{w / 2}" y="104" class="m" font-size="10.5" text-anchor="middle" fill="{TURQ}" '
-          f'opacity=".65">{detail}</text>'
-    )
-    write(name, doc(w, ROW_H, body, f"{label}: {detail}", panel_defs()))
-
-
 if __name__ == "__main__":
     hero()
-    link_card("link-mail-card.svg", "mail", "mail", "Deniz-Github@riseup.net")
-    link_card("link-linkedin-card.svg", "linkedin", "linkedin", "in/yagbasan-deniz")
