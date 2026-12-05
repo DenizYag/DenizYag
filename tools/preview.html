@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Local preview only: approximates GitHub's README column in dark and light mode. -->
+<html><head><meta charset="utf-8"><title>preview</title>
+<style>
+body{margin:0;display:flex;gap:24px;padding:24px;background:#010409;font:14px -apple-system,Segoe UI,sans-serif}
+.col{width:830px;padding:24px;border:1px solid #30363d;border-radius:6px;text-align:center}
+.dark{background:#0d1117}.light{background:#fff}.mobile{width:340px}img{max-width:100%}
+</style></head><body>
+<div class="col dark" id="d"></div><div class="col light mobile" id="l"></div>
+<script>
+const html=`<img src="../assets/hero.svg" width="100%"><br><br>
+<img src="../assets/WORK" width="420"><br><br>
+<img src="../assets/divider-end.svg" width="100%"><br>
+<img src="../assets/link-mail.svg" height="44">&nbsp;&nbsp;<img src="../assets/link-linkedin.svg" height="44">`;
+d.innerHTML=html.replace('WORK','work.svg');l.innerHTML=html.replace('WORK','work-light.svg');
+</script></body></html>
