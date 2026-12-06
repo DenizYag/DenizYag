@@ -43,17 +43,25 @@ PER_ROW = 4         # more than this wraps into another row; the panel grows dow
 
 def render(repos, name="languages-row.svg"):
     """Shows every language with real code in it, so the panel follows whatever is current.
-    Bars are log-scaled, so one huge repository does not flatten everything else to nothing."""
-    total = {}
+
+    Percentages weight every repository equally: each repo's code mix counts once, then the
+    mixes are averaged. Raw bytes would let one large repository read as ~100 % of everything."""
+    total, share = {}, {}
     for repo in repos:
-        for e in repo["languages"]["edges"]:
-            lang = e["node"]["name"]
-            if lang not in NOT_LANGUAGES:
-                total[lang] = total.get(lang, 0) + e["size"]
-    ranked = [kv for kv in sorted(total.items(), key=lambda kv: -kv[1]) if kv[1] >= MIN_BYTES][:MAX_LANGS]
+        sizes = {e["node"]["name"]: e["size"] for e in repo["languages"]["edges"]
+                 if e["node"]["name"] not in NOT_LANGUAGES}
+        repo_sum = sum(sizes.values())
+        if not repo_sum:
+            continue
+        for lang, size in sizes.items():
+            total[lang] = total.get(lang, 0) + size
+            share[lang] = share.get(lang, 0) + size / repo_sum
+    norm = sum(share.values())
+    ranked = [(lang, share[lang] / norm * 100) for lang in sorted(share, key=lambda k: -share[k])
+              if total[lang] >= MIN_BYTES][:MAX_LANGS]
     if not ranked:
         sys.exit("no languages found")
-    peak = math.log10(ranked[0][1])
+    peak = ranked[0][1]
 
     cols = min(len(ranked), PER_ROW)
     rows = math.ceil(len(ranked) / PER_ROW)
@@ -63,17 +71,19 @@ def render(repos, name="languages-row.svg"):
     parts = [f'<rect x=".75" y=".75" width="{W - 1.5}" height="{h - 1.5}" rx="14" fill="{VOID2}" '
              f'stroke="{SURFACE}" stroke-width="1.5"/>',
              f'<rect x=".75" y=".75" width="{W - 1.5}" height="{h - 1.5}" rx="14" fill="url(#wash)"/>']
-    for i, (lang, size) in enumerate(ranked):
+    for i, (lang, pct) in enumerate(ranked):
         r, c = divmod(i, PER_ROW)
         in_row = min(PER_ROW, len(ranked) - r * PER_ROW)
         offset = (cols - in_row) * (col_w + gap) / 2          # centre a shorter last row
         x = pad + offset + c * (col_w + gap)
         y = 44 + r * row_h
-        frac = max(.08, (math.log10(size) - 2) / max(.01, peak - 2))
+        label = "<1%" if pct < 1 else f"{pct:.0f}%"
         parts.append(neon(f'<text x="{x:.1f}" y="{y}" class="m" font-size="17" letter-spacing="1" '
                           f'fill="{TURQ}">{lang.lower()}</text>'))
+        parts.append(f'<text x="{x + col_w:.1f}" y="{y}" class="m" font-size="13" text-anchor="end" '
+                     f'fill="{TURQ}" opacity=".6">{label.replace("<", "&lt;")}</text>')
         parts.append(f'<rect x="{x:.1f}" y="{y + 16}" width="{col_w:.1f}" height="4" rx="2" fill="{SURFACE}"/>')
-        parts.append(f'<rect x="{x:.1f}" y="{y + 16}" width="{col_w * frac:.1f}" height="4" rx="2" '
+        parts.append(f'<rect x="{x:.1f}" y="{y + 16}" width="{max(4, col_w * pct / peak):.1f}" height="4" rx="2" '
                      'fill="url(#bar)"/>')
     defs = GLOW_FILTERS + (
         f'<radialGradient id="wash" cx="0" cy="0" r="1"><stop offset="0" stop-color="{VIOLET}" stop-opacity=".22"/>'
@@ -81,7 +91,7 @@ def render(repos, name="languages-row.svg"):
         f'<linearGradient id="bar" x1="0" x2="1"><stop offset="0" stop-color="{VIOLET}"/>'
         f'<stop offset="1" stop-color="{GLOW}"/></linearGradient>'
     )
-    write(name, doc(W, h, "".join(parts), "Most used languages: " + ", ".join(n for n, _ in ranked), defs))
+    write(name, doc(W, h, "".join(parts), "Most used languages: " + ", ".join(f"{n} {'under 1' if p < 1 else round(p)}%" for n, p in ranked), defs))
 
 
 if __name__ == "__main__":
